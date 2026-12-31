@@ -255,3 +255,18 @@ async def test_cycle_on_the_first_call_drops_the_whole_step() -> None:
 
     calls = [c.id for m in model.inputs[2].messages if isinstance(m, AssistantMessage) for c in m.get_tool_calls()]
     assert calls == ["call_1"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.unit
+async def test_clone_keeps_middlewares() -> None:
+    bound: list[RunContext] = []
+    agent = ToolCallingAgent(llm=ScriptedChatModel([[final_answer_message("done")]]))
+    agent.middlewares.append(bound.append)
+
+    cloned = await agent.clone()
+    await cloned.run("anything")
+
+    assert len(bound) == 1
+    assert bound[0].instance is cloned
+    assert cloned.middlewares is not agent.middlewares
